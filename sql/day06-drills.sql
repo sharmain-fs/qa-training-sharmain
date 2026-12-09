@@ -165,7 +165,7 @@ ORDER BY s.id;
 There are 5 shipments missing notifications.
 All 5 shipments have the status 'Delivered'.
 
-Affected shipment IDs: [Insert the 5 shipment IDs here].
+Affected shipment IDs: 8, 21, 36, 49, 68.
 
 This finding is relevant to Day 7 data validation because
 delivered shipments are missing their expected notifications.
@@ -240,6 +240,48 @@ WHERE merchant_id = 2
 ORDER BY delivered_at_utc;
 */
 
+-- D6.15 Comparison 1: UTC window minus Manila window
+-- Observed result: 3 rows
+
+SELECT id
+FROM shipments
+WHERE merchant_id = 2
+  AND delivered_at_utc >= '2026-11-07 00:00:00'
+  AND delivered_at_utc <  '2026-11-08 00:00:00'
+
+EXCEPT
+
+SELECT id
+FROM shipments
+WHERE merchant_id = 2
+  AND datetime(delivered_at_utc, '+8 hours')
+      >= '2026-11-07 00:00:00'
+  AND datetime(delivered_at_utc, '+8 hours')
+      < '2026-11-08 00:00:00'
+
+ORDER BY id;
+
+-- D6.15 Comparison 2: Manila window minus UTC window
+-- Observed result: 4 rows
+
+SELECT id
+FROM shipments
+WHERE merchant_id = 2
+  AND datetime(delivered_at_utc, '+8 hours')
+      >= '2026-11-07 00:00:00'
+  AND datetime(delivered_at_utc, '+8 hours')
+      < '2026-11-08 00:00:00'
+
+EXCEPT
+
+SELECT id
+FROM shipments
+WHERE merchant_id = 2
+  AND delivered_at_utc >= '2026-11-07 00:00:00'
+  AND delivered_at_utc <  '2026-11-08 00:00:00'
+
+ORDER BY id;
+
 -- Will the counts and shipments be the same?
 /*
 No. The UTC query returns 16 shipments, while the Manila
@@ -250,9 +292,9 @@ Using EXCEPT to compare the two result sets shows that
 
 - 13 shipments appear in both result sets.
 - 3 shipments are included in UTC but excluded in Manila.
-  Shipment IDs: [Insert 3 shipment IDs].
+  Shipment IDs: 174, 179, 250.
 - 4 shipments are included in Manila but excluded in UTC.
-  Shipment IDs: [Insert 4 shipment IDs].
+  Shipment IDs: 151, 201, 203, 256.
 
 The difference occurs because the Manila day boundary
 is offset by eight hours from UTC. Therefore, the same
